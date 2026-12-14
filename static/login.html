@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#28221e" />
+    <meta name="description" content="Sign in to your Bluebird account." />
+    <title>Sign in | Bluebird</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/auth.css?v=20261214" />
+    <script src="/static/auth.js" type="module"></script>
+  </head>
+  <body class="auth-page" data-auth-page="login">
+    <div class="auth-layout">
+      <aside class="auth-aside">
+        <a class="auth-brand" href="/" aria-label="Bluebird home"><span class="brand-mark" aria-hidden="true"><span></span><span></span></span><span>bluebird<span>.money</span></span></a>
+        <div class="aside-copy">
+          <p class="aside-overline"><span></span> YOUR WORLD, IN EVERY CURRENCY</p>
+          <h1>Good to have<br /><em>you back.</em></h1>
+          <p class="aside-description">Pick up wherever you left off. Your currency tools are right where you need them.</p>
+          <div class="aside-note"><span class="note-mark" aria-hidden="true">↗</span><span>One account. A world of possibility.</span></div>
+        </div>
+        <div class="aside-footer"><span>PRIVATE BY DESIGN</span><span>MADE FOR EVERYWHERE <span class="footer-star" aria-hidden="true">✳</span></span></div>
+      </aside>
+
+      <main class="auth-main">
+        <div class="mobile-brand"><a class="auth-brand" href="/" aria-label="Bluebird home"><span class="brand-mark" aria-hidden="true"><span></span><span></span></span><span>bluebird<span>.money</span></span></a></div>
+        <section class="auth-form-wrap login-wrap" aria-labelledby="form-title">
+          <p class="form-overline">YOUR NEXT JOURNEY STARTS HERE</p>
+          <h2 id="form-title">Welcome back</h2>
+          <p class="form-intro">Sign in with your username or email address.</p>
+          <div class="auth-message" id="auth-message" role="status" aria-live="polite" hidden></div>
+
+          <form id="login-form" novalidate>
+            <label class="field-label" for="login-identifier">Username or email</label>
+            <div class="field-wrap"><span class="field-icon" aria-hidden="true">@</span><input id="login-identifier" name="identifier" type="text" maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Your username or email" required /></div>
+
+            <label class="field-label" for="login-password">Password</label>
+            <div class="field-wrap"><span class="field-icon lock-icon" aria-hidden="true">◈</span><input id="login-password" name="password" type="password" maxlength="128" autocomplete="current-password" placeholder="Your password" required /><button class="password-toggle" type="button" data-toggle-password="login-password" aria-label="Show password">Show</button></div>
+
+            <button class="auth-submit" type="submit"><span>Sign in</span><span aria-hidden="true">↗</span></button>
+          </form>
+
+          <p class="auth-switch">New to Bluebird? <a href="/register">Create your account</a></p>
+          <p class="privacy-note"><span aria-hidden="true">◈</span> Your sign-in stays private and secure.</p>
+        </section>
+        <footer class="auth-mobile-footer">Bluebird Currency <span>·</span> Made for everywhere</footer>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+.venv*/
+venv/
+venv1/
+__pycache__/
+*.py[cod]
+.env
+data/
+.pytest_cache/
+.coverage
+*.log

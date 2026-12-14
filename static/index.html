@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#e8f5fb" />
+    <meta name="description" content="Convert currencies with the latest available reference rates and explore recent exchange-rate trends." />
+    <title>Bluebird Currency | Global currency, made clear</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/styles.css?v=20261215" />
+    <script src="/static/auth.js" type="module"></script>
+    <script src="/static/app.js?v=20261215" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="/app" aria-label="Bluebird Currency workspace">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span></span>
+          <span>bluebird<span class="brand-light">.money</span></span>
+        </a>
+        <div class="topbar-right">
+          <span class="market-status"><span class="status-dot"></span><span id="status-text">Rates updating</span></span>
+          <nav class="auth-nav" id="auth-nav" aria-label="Account"><a class="account-link" href="/login">Sign in</a><a class="account-create" href="/register">Create account</a></nav>
+          <button class="icon-button help-button" id="about-button" type="button" aria-label="About exchange rates" title="About exchange rates">?</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="welcome-row" aria-labelledby="page-title">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line"></span> YOUR WORLD, IN EVERY CURRENCY</p>
+            <h1 id="page-title">Money moves.<br /><span>Stay in the know.</span></h1>
+            <p class="welcome-copy">Clear rates for wherever life takes you.</p>
+          </div>
+          <div class="date-stamp"><span class="date-sun" aria-hidden="true">✳</span><span id="today-label">TODAY</span></div>
+        </section>
+
+        <section class="dashboard-grid" aria-label="Currency dashboard">
+          <article class="panel converter-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="section-kicker">QUICK CONVERT</p>
+                <h2>Make the exchange</h2>
+              </div>
+              <button class="text-action" id="copy-button" type="button" title="Copy conversion result"><span aria-hidden="true">▢</span> Copy</button>
+            </div>
+
+            <form id="converter-form" novalidate>
+              <div class="amount-label-row"><label for="amount-input">You send</label><span class="input-hint">Amount</span></div>
+              <div class="amount-box">
+                <span class="amount-symbol" id="send-symbol">•</span>
+                <input id="amount-input" type="number" min="0.01" max="1000000000000" step="any" value="1000" inputmode="decimal" aria-label="Amount to convert" />
+                <button class="currency-trigger" id="from-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="currency-dialog">
+                  <span class="currency-flag" id="from-flag"></span><span class="currency-code" id="from-code">Choose</span><span class="chevron" aria-hidden="true"></span>
+                </button>
+              </div>
+
+              <button class="swap-button" id="swap-button" type="button" aria-label="Swap currencies" title="Swap currencies"><span aria-hidden="true">⇅</span></button>
+
+              <div class="amount-label-row"><label for="to-select">They receive</label><span class="input-hint">Converted amount</span></div>
+              <div class="amount-box receive-box">
+                <span class="amount-symbol" id="receive-symbol">€</span>
+                <output id="result-output" class="result-output" aria-live="polite">Choose currencies</output>
+                <button class="currency-trigger" id="to-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="currency-dialog">
+                  <span class="currency-flag" id="to-flag"></span><span class="currency-code" id="to-code">Choose</span><span class="chevron" aria-hidden="true"></span>
+                </button>
+              </div>
+
+              <div class="quote-line"><span id="rate-line">Choose a sending and receiving currency</span><span class="quote-date" id="quote-date"></span></div>
+
+              <div class="fee-row">
+                <label class="fee-toggle" for="fee-toggle"><input id="fee-toggle" type="checkbox" /><span class="toggle-track"></span><span>Include exchange fee</span></label>
+                <label class="fee-input-wrap" for="fee-input"><input id="fee-input" type="number" min="0" max="20" step="0.1" value="0" disabled /><span>%</span></label>
+              </div>
+
+              <button class="convert-button" type="submit"><span>Convert now</span><span aria-hidden="true">↗</span></button>
+            </form>
+
+            <div class="converter-bottom">
+              <span class="secure-note"><span aria-hidden="true">◈</span> Free reference rates. No account needed.</span>
+              <button class="star-button" id="favorite-button" type="button" aria-pressed="false" title="Save this currency pair"><span aria-hidden="true">☆</span> Save pair</button>
+            </div>
+            <div class="toast" id="toast" role="status" aria-live="polite"></div>
+          </article>
+
+          <article class="panel chart-panel">
+            <div class="chart-heading">
+              <div>
+                <p class="section-kicker">THE BIG PICTURE</p>
+                <h2>Rate history</h2>
+              </div>
+              <button class="icon-button chart-refresh" id="refresh-button" type="button" aria-label="Refresh rates" title="Refresh rates"><span aria-hidden="true">↻</span></button>
+            </div>
+            <div class="chart-summary"><span class="chart-rate" id="chart-current">—</span><span class="chart-change" id="chart-change">—</span></div>
+            <p class="chart-subtitle" id="chart-caption">—</p>
+            <div class="chart-wrap" id="chart-wrap">
+              <canvas id="history-chart" role="img" aria-label="Exchange rate history chart"></canvas>
+              <div class="chart-tooltip" id="chart-tooltip" aria-hidden="true"></div>
+              <div class="chart-empty" id="chart-loading">Loading rate history…</div>
+            </div>
+            <div class="chart-footer">
+              <div class="range-tabs" role="group" aria-label="Chart date range">
+                <button type="button" data-days="7" aria-pressed="false">1W</button>
+                <button type="button" data-days="30" aria-pressed="true">1M</button>
+                <button type="button" data-days="90" aria-pressed="false">3M</button>
+              </div>
+              <button class="text-action export-button" id="export-button" type="button" title="Download rate history as CSV"><span aria-hidden="true">↓</span> Export</button>
+            </div>
+          </article>
+        </section>
+
+        <section class="lower-grid" aria-label="Market tools">
+          <article class="market-section">
+            <div class="lower-heading">
+              <div><p class="section-kicker">A FEW TO WATCH</p><h2>Popular currencies</h2></div>
+              <button class="text-action" id="show-favorites" type="button">Your saved pairs <span aria-hidden="true">→</span></button>
+            </div>
+            <div class="currency-strip" id="popular-currencies" aria-live="polite">
+              <div class="skeleton-pill"></div><div class="skeleton-pill"></div><div class="skeleton-pill"></div><div class="skeleton-pill"></div>
+            </div>
+          </article>
+
+          <article class="recent-section">
+            <div class="lower-heading"><div><p class="section-kicker">RIGHT WHERE YOU LEFT OFF</p><h2>Recent conversions</h2></div><button class="clear-action" id="clear-recent" type="button">Clear</button></div>
+            <div class="recent-list" id="recent-list"><p class="empty-state">Your recent pairs will show up here.</p></div>
+          </article>
+        </section>
+        <div class="disclaimer"><span class="disclaimer-mark" aria-hidden="true">i</span><span>Rates are indicative reference rates, not guaranteed transaction quotes. The provider publishes updates on business days.</span></div>
+      </main>
+
+      <footer class="footer"><span>bluebird.money</span><span>Built for a world without borders <span aria-hidden="true">✳</span></span></footer>
+    </div>
+
+    <dialog class="currency-dialog" id="currency-dialog" aria-labelledby="dialog-title">
+      <div class="dialog-header"><div><p class="section-kicker">CURRENCY SELECTOR</p><h2 id="dialog-title">Choose a currency</h2></div><button class="icon-button dialog-close" id="dialog-close" type="button" aria-label="Close currency selector">×</button></div>
+      <label class="search-box"><span aria-hidden="true">⌕</span><input id="currency-search" type="search" placeholder="Search name or code" autocomplete="off" /></label>
+      <div class="dialog-popular" id="dialog-popular"></div>
+      <div class="currency-list" id="currency-list" role="listbox" aria-label="Available currencies"></div>
+    </dialog>
+
+    <dialog class="info-dialog" id="info-dialog" aria-labelledby="info-title">
+      <div class="dialog-header"><div><p class="section-kicker">A QUICK NOTE</p><h2 id="info-title">About these rates</h2></div><button class="icon-button info-close" type="button" aria-label="Close information">×</button></div>
+      <p>Bluebird uses the latest reference rates published by the European Central Bank through Frankfurter. Rates are refreshed on business days and may differ from the rate offered by your bank or card provider.</p>
+      <p>Your saved pairs and recent conversions stay in this browser. Amounts and preferences are never sent to an account.</p>
+      <a href="https://www.frankfurter.app/" target="_blank" rel="noreferrer">Learn about the data source <span aria-hidden="true">↗</span></a>
+    </dialog>
+  </body>
+</html>

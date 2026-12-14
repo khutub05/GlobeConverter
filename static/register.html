@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#28221e" />
+    <meta name="description" content="Create your Bluebird account and keep your currency tools close wherever you are." />
+    <title>Create your account | Bluebird</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/auth.css?v=20261214" />
+    <script src="/static/auth.js" type="module"></script>
+  </head>
+  <body class="auth-page" data-auth-page="register">
+    <div class="auth-layout">
+      <aside class="auth-aside">
+        <a class="auth-brand" href="/" aria-label="Bluebird home"><span class="brand-mark" aria-hidden="true"><span></span><span></span></span><span>bluebird<span>.money</span></span></a>
+        <div class="aside-copy">
+          <p class="aside-overline"><span></span> YOUR WORLD, IN EVERY CURRENCY</p>
+          <h1>Feel at home,<br /><em>everywhere.</em></h1>
+          <p class="aside-description">Make room for the places, plans, and people that move you. Your money tools travel with you.</p>
+          <div class="aside-note"><span class="note-mark" aria-hidden="true">↗</span><span>One account. A world of possibility.</span></div>
+        </div>
+        <div class="aside-footer"><span>PRIVATE BY DESIGN</span><span>MADE FOR EVERYWHERE <span class="footer-star" aria-hidden="true">✳</span></span></div>
+      </aside>
+
+      <main class="auth-main">
+        <div class="mobile-brand"><a class="auth-brand" href="/" aria-label="Bluebird home"><span class="brand-mark" aria-hidden="true"><span></span><span></span></span><span>bluebird<span>.money</span></span></a></div>
+        <section class="auth-form-wrap" aria-labelledby="form-title">
+          <p class="form-overline">A FRESH START, WHEREVER YOU ARE</p>
+          <h2 id="form-title">Create your account</h2>
+          <p class="form-intro">A few details, then your world gets a little smaller.</p>
+          <div class="auth-message" id="auth-message" role="status" aria-live="polite" hidden></div>
+
+          <form id="register-form" novalidate>
+            <label class="field-label" for="register-username">Username</label>
+            <div class="field-wrap"><span class="field-icon" aria-hidden="true">@</span><input id="register-username" name="username" type="text" minlength="3" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="How should we call you?" required /></div>
+            <p class="field-hint">3–32 letters, numbers, dots, underscores, or hyphens.</p>
+
+            <label class="field-label" for="register-email">Email address</label>
+            <div class="field-wrap"><span class="field-icon" aria-hidden="true">✉</span><input id="register-email" name="email" type="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" required /></div>
+
+            <label class="field-label" for="register-password">Password</label>
+            <div class="field-wrap"><span class="field-icon lock-icon" aria-hidden="true">◈</span><input id="register-password" name="password" type="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="At least 10 characters" required /><button class="password-toggle" type="button" data-toggle-password="register-password" aria-label="Show password">Show</button></div>
+            <div class="password-hint"><span class="strength-track"><span id="strength-fill"></span></span><span id="strength-label">Use 10 or more characters</span></div>
+
+            <label class="field-label" for="register-confirm">Confirm password</label>
+            <div class="field-wrap"><span class="field-icon lock-icon" aria-hidden="true">◈</span><input id="register-confirm" name="confirm" type="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="Enter your password again" required /><button class="password-toggle" type="button" data-toggle-password="register-confirm" aria-label="Show confirmation password">Show</button></div>
+
+            <button class="auth-submit" type="submit"><span>Create account</span><span aria-hidden="true">↗</span></button>
+          </form>
+
+          <p class="auth-switch">Already have an account? <a href="/login">Sign in</a></p>
+          <p class="privacy-note"><span aria-hidden="true">◈</span> Only a one-way password hash is stored.</p>
+        </section>
+        <footer class="auth-mobile-footer">Bluebird Currency <span>·</span> Made for everywhere</footer>
+      </main>
+    </div>
+  </body>
+</html>
