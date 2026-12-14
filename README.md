@@ -64,6 +64,7 @@ This publishes the static HTML/CSS/JavaScript demo. Account and currency data us
 ## Tests
 
 Run the API tests with `python -m unittest discover -s tests`.
+GitHub Actions runs this suite on Python 3.11 and 3.12 for every push and pull request.
 
 ## API
 
