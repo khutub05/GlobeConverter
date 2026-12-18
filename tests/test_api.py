@@ -1,7 +1,5 @@
 from unittest import TestCase
 from unittest.mock import patch
-from pathlib import Path
-import tempfile
 
 from fastapi.testclient import TestClient
 
@@ -10,106 +8,38 @@ from backend.main import HISTORY_API_BASE_URL, app
 
 class CurrencyApiTests(TestCase):
     def setUp(self) -> None:
-        self.temp_dir = tempfile.TemporaryDirectory()
-        self.database_patcher = patch("backend.main.DATABASE_PATH", Path(self.temp_dir.name) / "accounts.sqlite3")
-        self.database_patcher.start()
         self.client = TestClient(app)
         self.client.__enter__()
 
     def tearDown(self) -> None:
         self.client.__exit__(None, None, None)
-        self.database_patcher.stop()
-        self.temp_dir.cleanup()
 
-    def create_account(self, username="riverlight", email="river@example.com", password="Cloudwater42!"):
-        return self.client.post("/api/auth/register", json={
-            "username": username,
-            "email": email,
-            "password": password,
-        })
-
-    def test_registration_hashes_password_and_rejects_duplicate_account(self) -> None:
-        response = self.create_account()
-
-        self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.json()["username"], "riverlight")
-        self.assertNotIn("password", response.json())
-        self.assertNotIn("password_hash", response.json())
-        duplicate = self.create_account(username="RiverLight", email="another@example.com")
-        self.assertEqual(duplicate.status_code, 409)
-
-    def test_login_accepts_username_or_email_and_logout_clears_session(self) -> None:
-        self.create_account()
-
-        username_login = self.client.post("/api/auth/login", json={"identifier": "riverlight", "password": "Cloudwater42!"})
-        self.assertEqual(username_login.status_code, 200)
-        cookie = username_login.headers["set-cookie"]
-        self.assertIn("HttpOnly", cookie)
-        self.assertIn("SameSite=lax", cookie)
-        self.assertEqual(self.client.get("/api/auth/me").json()["user"]["email"], "river@example.com")
-
-        self.client.post("/api/auth/logout")
-        self.assertIsNone(self.client.get("/api/auth/me").json()["user"])
-        email_login = self.client.post("/api/auth/login", json={"identifier": "RIVER@example.com", "password": "Cloudwater42!"})
-        self.assertEqual(email_login.status_code, 200)
-        self.assertEqual(self.client.get("/api/auth/me").json()["user"]["username"], "riverlight")
-
-    def test_login_rejects_incorrect_password_without_setting_session(self) -> None:
-        self.create_account()
-
-        response = self.client.post("/api/auth/login", json={"identifier": "riverlight", "password": "not-the-password"})
-
-        self.assertEqual(response.status_code, 401)
-        self.assertNotIn("set-cookie", response.headers)
-        self.assertIsNone(self.client.get("/api/auth/me").json()["user"])
-
-    def test_registration_validates_username_email_and_password(self) -> None:
-        response = self.create_account(username="two words", email="not-an-email", password="short")
-
-        self.assertEqual(response.status_code, 422)
-
-    def test_auth_pages_are_served(self) -> None:
-        self.assertEqual(self.client.get("/register").status_code, 200)
-        self.assertEqual(self.client.get("/login").status_code, 200)
-
-    def test_public_landing_is_available_before_registration(self) -> None:
+    def test_public_landing_links_directly_to_converter(self) -> None:
         response = self.client.get("/")
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn('href="/login"', response.text)
-        self.assertIn('href="/register"', response.text)
-        self.assertNotIn('id="preview-form"', response.text)
+        self.assertIn('href="/app"', response.text)
+        self.assertNotIn("Sign in", response.text)
+        self.assertNotIn("Create account", response.text)
 
-    def test_converter_redirects_new_visitors_to_registration(self) -> None:
-        response = self.client.get("/app", follow_redirects=False)
-
-        self.assertEqual(response.status_code, 303)
-        self.assertEqual(response.headers["location"], "/register")
-
-    def test_converter_document_cannot_be_loaded_directly_without_login(self) -> None:
-        response = self.client.get("/static/index.html", follow_redirects=False)
-
-        self.assertEqual(response.status_code, 303)
-        self.assertEqual(response.headers["location"], "/register")
-
-    def test_converter_redirects_registered_signed_out_visitors_to_login(self) -> None:
-        self.create_account()
-
-        response = self.client.get("/app", follow_redirects=False)
-
-        self.assertEqual(response.status_code, 303)
-        self.assertEqual(response.headers["location"], "/login")
-
-    def test_converter_serves_only_after_login(self) -> None:
-        self.create_account()
-        self.client.post("/api/auth/login", json={"identifier": "riverlight", "password": "Cloudwater42!"})
-
+    def test_converter_is_available_without_authentication(self) -> None:
         response = self.client.get("/app")
-        direct_response = self.client.get("/static/index.html")
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("Currency dashboard", response.text)
-        self.assertEqual(direct_response.status_code, 200)
+
+    def test_converter_document_is_public(self) -> None:
+        response = self.client.get("/static/index.html")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Currency dashboard", response.text)
+
+    def test_auth_routes_are_removed(self) -> None:
+        self.assertEqual(self.client.get("/login").status_code, 404)
+        self.assertEqual(self.client.get("/register").status_code, 404)
+        self.assertEqual(self.client.post("/api/auth/login").status_code, 404)
+        self.assertEqual(self.client.post("/api/auth/register").status_code, 404)
+
 
     def test_convert_returns_amount_and_reference_rate(self) -> None:
         async def provider(path, params=None, ttl=None, base_url=None):

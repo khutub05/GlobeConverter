@@ -53,7 +53,7 @@ function drawSignal() {
   const padding = { top: 8, right: 5, bottom: 12, left: 5 };
   const chartWidth = bounds.width - padding.left - padding.right;
   const chartHeight = bounds.height - padding.top - padding.bottom;
-  context.strokeStyle = "#d8e3df";
+  context.strokeStyle = "rgba(188, 226, 218, .17)";
   context.lineWidth = 1;
   for (let index = 0; index < 3; index += 1) {
     const y = padding.top + chartHeight * index / 2;
@@ -67,12 +67,13 @@ function drawSignal() {
     x: padding.left + index / (values.length - 1) * chartWidth,
     y: padding.top + (chartHigh - value) / (chartHigh - chartLow) * chartHeight,
   }));
+  const trendColor = values.at(-1) < values[0] ? "#ff977f" : "#71e0b6";
   context.beginPath();
   points.forEach((point, index) => index ? context.lineTo(point.x, point.y) : context.moveTo(point.x, point.y));
   context.lineWidth = 2;
   context.lineCap = "round";
   context.lineJoin = "round";
-  context.strokeStyle = "#317e82";
+  context.strokeStyle = trendColor;
   context.stroke();
   const last = points.at(-1);
   context.beginPath();
@@ -80,7 +81,7 @@ function drawSignal() {
   context.fillStyle = "#fff";
   context.fill();
   context.lineWidth = 2;
-  context.strokeStyle = "#317e82";
+  context.strokeStyle = trendColor;
   context.stroke();
 }
 
@@ -124,38 +125,7 @@ async function loadSignal() {
   }
 }
 
-async function setupAccountActions() {
-  try {
-    const response = await fetch("/api/auth/me");
-    const result = await response.json();
-    if (!result.user) return;
-    const nav = $("#landing-nav");
-    nav.querySelector(".nav-signin")?.remove();
-    const workspaceLink = document.createElement("a");
-    workspaceLink.className = "nav-link";
-    workspaceLink.href = "/app";
-    workspaceLink.textContent = "Your workspace";
-    nav.insertBefore(workspaceLink, $("#nav-cta"));
-    const accountAction = $("#nav-cta");
-    accountAction.textContent = "Your workspace";
-    accountAction.href = "/app";
-    $("#hero-cta").textContent = "Open your workspace";
-    $("#hero-cta").href = "/app";
-    $("#hero-login").textContent = "Continue to your workspace";
-    $("#hero-login").href = "/app";
-    $("#entry-note").textContent = "You’re signed in. Your currency workspace is ready.";
-    $("#entry-title").textContent = `Welcome back, ${result.user.username}.`;
-    $("#entry-description").textContent = "Your currency workspace is ready when you are.";
-    $("#entry-login-cta").textContent = "Open your workspace →";
-    $("#entry-login-cta").href = "/app";
-    $("#entry-register-cta").remove();
-  } catch {
-    // Keep the public landing page usable if the account endpoint is unavailable.
-  }
-}
-
 async function initialize() {
-  setupAccountActions();
   loadSignal();
   new ResizeObserver(drawSignal).observe($(".signal-chart-wrap"));
 }

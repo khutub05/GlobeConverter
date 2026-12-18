@@ -20,7 +20,7 @@ const DEMO_RATES = {
   CHF: 0.798, INR: 83.5, CNY: 7.25, NZD: 1.72, SEK: 10.56, NOK: 10.84,
   DKK: 6.91, PLN: 3.93, SGD: 1.34, THB: 35.8, TRY: 34.2, MXN: 17.8, ZAR: 18.2,
 };
-const STORAGE = { recent: "bluebird-recent-v1", favorites: "bluebird-favorites-v1", selection: "bluebird-selection-v1" };
+const STORAGE = { recent: "bluebird-recent-v1", favorites: "bluebird-favorites-v1", selection: "bluebird-selection-v1", amount: "bluebird-amount-v1", alerts: "bluebird-rate-alerts-v1" };
 
 const state = {
   currencies: {},
@@ -32,9 +32,12 @@ const state = {
   days: 30,
   recent: readStorage(STORAGE.recent, []),
   favorites: readStorage(STORAGE.favorites, []),
+  rateAlerts: readStorage(STORAGE.alerts, []).filter((item) => item && typeof item.id === "string" && typeof item.from === "string" && typeof item.to === "string" && Number.isFinite(Number(item.target)) && Number(item.target) > 0 && ["above", "below"].includes(item.direction)),
   showingFavorites: false,
   toastTimer: null,
   convertTimer: null,
+  alertTimer: null,
+  checkingAlerts: false,
   historyRequest: 0,
   historyCache: new Map(),
 };
@@ -63,6 +66,46 @@ function saveSelection() {
   localStorage.setItem(STORAGE.selection, JSON.stringify({ from: state.from, to: state.to }));
 }
 
+function readAmount() {
+  try {
+    const stored = localStorage.getItem(STORAGE.amount);
+    if (stored === null || stored === "") return "";
+    return Number.isFinite(Number(stored)) && Number(stored) > 0 ? stored : "";
+  } catch {
+    return "";
+  }
+}
+
+function saveAmount(value) {
+  localStorage.setItem(STORAGE.amount, value);
+}
+
+function setTheme(theme, persist = false) {
+  const isDark = theme === "dark";
+  const activeTheme = isDark ? "dark" : "light";
+  document.documentElement.dataset.theme = activeTheme;
+  const toggle = $("#theme-toggle");
+  toggle.setAttribute("aria-label", `Switch to ${isDark ? "light" : "dark"} mode`);
+  toggle.title = `Switch to ${isDark ? "light" : "dark"} mode`;
+  toggle.querySelector("span").textContent = isDark ? "☀" : "☾";
+  $("meta[name='theme-color']").content = isDark ? "#102426" : "#e8f5fb";
+  if (persist) {
+    try {
+      localStorage.setItem("bluebird-theme-v1", activeTheme);
+    } catch {
+      showToast("Theme preference could not be saved in this browser.");
+    }
+  }
+}
+
+function setupThemeToggle() {
+  const toggle = $("#theme-toggle");
+  setTheme(document.documentElement.dataset.theme || "light");
+  toggle.addEventListener("click", () => {
+    setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
+  });
+}
+
 function flag(code) {
   return FLAG_BY_CURRENCY[code] || "💱";
 }
@@ -87,12 +130,22 @@ function currencySymbol(code) {
 function formatMoney(value, currency, maximumFractionDigits = 2) {
   if (!Number.isFinite(value)) return "—";
   try {
-    return new Intl.NumberFormat(undefined, {
+    const locale = currency === "INR" ? "en-IN" : undefined;
+    return new Intl.NumberFormat(locale, {
       style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits,
     }).format(value);
   } catch {
     return `${value.toLocaleString(undefined, { maximumFractionDigits })} ${currency}`;
   }
+}
+
+function formatAmount(value, currency, maximumFractionDigits = 2) {
+  if (!Number.isFinite(value)) return "—";
+  const locale = currency === "INR" ? "en-IN" : undefined;
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits,
+  }).format(value);
 }
 
 function formatRate(value) {
@@ -167,6 +220,7 @@ function updateCurrencyDisplay() {
     ? `1 ${state.from} to ${state.to} | Bluebird Currency`
     : "Choose currencies | Bluebird Currency";
   saveSelection();
+  renderRateAlerts();
 }
 
 function setStatus(message, live = false) {
@@ -242,16 +296,48 @@ function adjustedResult() {
   return state.conversion.result * (1 - fee / 100);
 }
 
+function fitResultOutput() {
+  const output = $("#result-output");
+  if (!state.conversion || !output.textContent) return;
+  output.style.fontSize = "";
+  requestAnimationFrame(() => {
+    let fontSize = Number.parseFloat(getComputedStyle(output).fontSize);
+    const minimumFontSize = window.matchMedia("(max-width: 470px)").matches ? 15 : 16;
+    while (output.scrollWidth > output.clientWidth && fontSize > minimumFontSize) {
+      fontSize -= 1;
+      output.style.fontSize = `${fontSize}px`;
+    }
+  });
+}
+
 function renderConversion() {
   if (!state.conversion) return;
   const net = adjustedResult();
   const fee = $("#fee-toggle").checked ? Math.max(0, Number($("#fee-input").value) || 0) : 0;
-  $("#result-output").textContent = formatMoney(net, state.to, 2);
+  const formattedAmount = formatAmount(net, state.to, 2);
+  const resultOutput = $("#result-output");
+  resultOutput.textContent = formattedAmount;
+  resultOutput.setAttribute("aria-label", formatMoney(net, state.to, 2));
+  resultOutput.classList.toggle("is-compact", formattedAmount.length > 9);
+  resultOutput.classList.toggle("is-condensed", formattedAmount.length > 13);
+  fitResultOutput();
   $("#rate-line").textContent = `1 ${state.from} = ${formatRate(state.conversion.rate)} ${state.to}${fee > 0 ? ` · ${fee}% fee included` : ""}`;
   $("#quote-date").textContent = `Rate ${safeDate(state.conversion.date, { month: "short", day: "numeric" })}`;
   $("#chart-current").textContent = formatRate(state.conversion.rate);
   $("#chart-caption").textContent = `1 ${state.from} in ${state.to}`;
-  document.querySelector("#history-chart").setAttribute("aria-label", `Rate history for ${state.from} to ${state.to}`);
+  if (state.history.length < 2) {
+    document.querySelector("#history-chart").setAttribute("aria-label", `Rate history for ${state.from} to ${state.to}`);
+  }
+}
+
+function showConversionMessage(message) {
+  const resultOutput = $("#result-output");
+  resultOutput.textContent = "—";
+  resultOutput.setAttribute("aria-label", "No conversion result");
+  resultOutput.classList.remove("is-compact", "is-condensed");
+  resultOutput.style.fontSize = "";
+  $("#rate-line").textContent = message;
+  $("#quote-date").textContent = "";
 }
 
 function updateChartChange() {
@@ -285,8 +371,7 @@ function addRecent() {
 async function refreshConversion({ record = false } = {}) {
   if (!state.from || !state.to) {
     state.conversion = null;
-    $("#result-output").textContent = "Choose currencies";
-    $("#rate-line").textContent = "Choose a sending and receiving currency";
+    showConversionMessage("Choose a sending and receiving currency");
     $("#chart-current").textContent = "—";
     $("#chart-loading").classList.remove("hidden");
     $("#chart-loading").textContent = "Choose both currencies to view the rate history.";
@@ -296,11 +381,11 @@ async function refreshConversion({ record = false } = {}) {
   const amount = Number($("#amount-input").value);
   if (!Number.isFinite(amount) || amount <= 0) {
     state.conversion = null;
-    $("#result-output").textContent = "Enter an amount";
-    $("#rate-line").textContent = "Enter an amount greater than zero";
+    showConversionMessage("Enter an amount greater than zero");
     return;
   }
   if (amount > 1_000_000_000_000) {
+    showConversionMessage("Enter an amount below 1 trillion");
     showToast("Please enter an amount below 1 trillion.");
     return;
   }
@@ -315,8 +400,7 @@ async function refreshConversion({ record = false } = {}) {
     if (record) addRecent();
   } catch (error) {
     state.conversion = null;
-    $("#result-output").textContent = "Unavailable";
-    $("#rate-line").textContent = "Could not reach the rate provider";
+    showConversionMessage("Could not reach the rate provider");
     setStatus("Rates unavailable");
     showToast(error.message || "Could not load the latest rate.");
   } finally {
@@ -373,7 +457,9 @@ async function loadHistory() {
       drawChart();
     }
   }
-  canvas.setAttribute("aria-label", `Rate history for ${state.from} to ${state.to}`);
+  if (state.history.length < 2) {
+    canvas.setAttribute("aria-label", `Rate history for ${state.from} to ${state.to}`);
+  }
 }
 
 function drawChart(highlightIndex = -1) {
@@ -389,6 +475,17 @@ function drawChart(highlightIndex = -1) {
   if (state.history.length < 2) return;
 
   const values = state.history.map((item) => item.rate);
+  const isFalling = values.at(-1) < values[0];
+  const trendColor = isFalling ? "#f07880" : "#63dec0";
+  const trendDepth = isFalling ? "#b85c6b" : "#58c6ad";
+  const trendGlow = isFalling ? "rgba(240, 120, 128, .48)" : "rgba(69, 226, 190, .55)";
+  const trendFillTop = isFalling ? "rgba(240, 120, 128, .38)" : "rgba(60, 223, 184, .46)";
+  const trendFillMiddle = isFalling ? "rgba(190, 79, 99, .16)" : "rgba(35, 178, 154, .16)";
+  canvas.dataset.trend = isFalling ? "down" : "up";
+  canvas.setAttribute(
+    "aria-label",
+    `Rate history for ${state.from} to ${state.to}, trending ${isFalling ? "down" : "up"} over the selected period`,
+  );
   const min = Math.min(...values);
   const max = Math.max(...values);
   const spread = max - min || max * 0.002 || 1;
@@ -428,9 +525,9 @@ function drawChart(highlightIndex = -1) {
   const points = values.map((_, index) => point(index));
   const depthOffset = 7;
   const fill = context.createLinearGradient(0, pad.top, 0, rect.height - pad.bottom);
-  fill.addColorStop(0, "rgba(60, 223, 184, .46)");
-  fill.addColorStop(0.62, "rgba(35, 178, 154, .16)");
-  fill.addColorStop(1, "rgba(35, 178, 154, 0)");
+  fill.addColorStop(0, trendFillTop);
+  fill.addColorStop(0.62, trendFillMiddle);
+  fill.addColorStop(1, isFalling ? "rgba(190, 79, 99, 0)" : "rgba(35, 178, 154, 0)");
 
   context.beginPath();
   context.moveTo(points[0].x, rect.height - pad.bottom);
@@ -447,7 +544,7 @@ function drawChart(highlightIndex = -1) {
     if (index === 0) context.moveTo(current.x - depthOffset, current.y + depthOffset);
     else context.lineTo(current.x - depthOffset, current.y + depthOffset);
   });
-  context.strokeStyle = "#58c6ad";
+  context.strokeStyle = trendDepth;
   context.lineWidth = 5;
   context.lineCap = "round";
   context.lineJoin = "round";
@@ -459,9 +556,9 @@ function drawChart(highlightIndex = -1) {
     if (index === 0) context.moveTo(current.x, current.y);
     else context.lineTo(current.x, current.y);
   });
-  context.shadowColor = "rgba(69, 226, 190, .55)";
+  context.shadowColor = trendGlow;
   context.shadowBlur = 10;
-  context.strokeStyle = "#63dec0";
+  context.strokeStyle = trendColor;
   context.lineWidth = 2.5;
   context.lineJoin = "round";
   context.lineCap = "round";
@@ -480,7 +577,7 @@ function drawChart(highlightIndex = -1) {
     context.moveTo(active.x, active.y);
     context.lineTo(active.x, rect.height - pad.bottom);
     context.setLineDash([3, 4]);
-    context.strokeStyle = "rgba(160, 219, 205, .42)";
+    context.strokeStyle = isFalling ? "rgba(255, 167, 174, .52)" : "rgba(160, 219, 205, .42)";
     context.lineWidth = 1;
     context.stroke();
     context.setLineDash([]);
@@ -490,7 +587,7 @@ function drawChart(highlightIndex = -1) {
     context.fillStyle = "#102f3a";
     context.fill();
     context.lineWidth = 2;
-    context.strokeStyle = "#63dec0";
+    context.strokeStyle = trendColor;
     context.stroke();
   }
 }
@@ -524,6 +621,164 @@ function renderRecent() {
   container.innerHTML = state.recent.map((item) => `<button class="recent-row" type="button" data-from="${escapeHTML(item.from)}" data-to="${escapeHTML(item.to)}" data-amount="${Number(item.amount)}">
     <span class="pair-token">${escapeHTML(item.from)} → ${escapeHTML(item.to)}</span><span class="recent-detail"><span class="recent-pair">${escapeHTML(currencyName(item.from))} to ${escapeHTML(currencyName(item.to))}</span><span class="recent-amount">${formatMoney(item.amount, item.from)} → ${formatMoney(item.result, item.to)}</span></span><span class="recent-date">${escapeHTML(safeDate(item.date, { month: "short", day: "numeric" }))}</span>
   </button>`).join("");
+}
+
+function saveRateAlerts() {
+  try {
+    localStorage.setItem(STORAGE.alerts, JSON.stringify(state.rateAlerts));
+  } catch {
+    showToast("Rate alerts could not be saved in this browser.");
+  }
+}
+
+function notificationButtonLabel() {
+  if (!("Notification" in window)) return "Notifications unavailable";
+  if (Notification.permission === "granted") return "Notifications enabled";
+  if (Notification.permission === "denied") return "Notifications blocked";
+  return "Enable notifications";
+}
+
+function renderRateAlerts() {
+  const pair = state.from && state.to ? `${state.from} → ${state.to}` : "Choose currencies above";
+  $("#alert-pair").textContent = pair;
+  const canCreate = Boolean(state.from && state.to);
+  $("#rate-alert-form").querySelectorAll("input, select, .alert-add-button").forEach((control) => {
+    control.disabled = !canCreate;
+  });
+  $("#notification-button").textContent = notificationButtonLabel();
+  const list = $("#rate-alert-list");
+  if (!state.rateAlerts.length) {
+    list.innerHTML = '<p class="empty-state">No rate alerts yet.</p>';
+    return;
+  }
+  list.innerHTML = state.rateAlerts.map((item) => {
+    const triggered = Boolean(item.triggeredAt);
+    const condition = item.direction === "above" ? "Crosses above" : "Crosses below";
+    const status = triggered
+      ? `Triggered ${safeDate(item.triggeredAt.slice(0, 10), { month: "short", day: "numeric" })}`
+      : `Watching · last ${formatRate(Number(item.lastRate))}`;
+    return `<article class="rate-alert-row${triggered ? " is-triggered" : ""}">
+      <span class="alert-direction-mark${item.direction === "below" ? " is-below" : ""}" aria-hidden="true">${item.direction === "above" ? "↑" : "↓"}</span>
+      <span class="rate-alert-copy"><strong>${escapeHTML(item.from)} → ${escapeHTML(item.to)}</strong><span>${condition} ${formatRate(Number(item.target))} ${escapeHTML(item.to)}</span><small>${escapeHTML(status)}</small></span>
+      <button class="alert-remove-button" type="button" data-remove-alert="${escapeHTML(item.id)}" aria-label="Remove ${escapeHTML(item.from)} to ${escapeHTML(item.to)} rate alert" title="Remove alert">×</button>
+    </article>`;
+  }).join("");
+}
+
+async function rateForPair(from, to) {
+  const params = new URLSearchParams({ amount: "1", from_currency: from, to_currency: to });
+  const quote = await requestJSON(`/api/convert?${params}`);
+  if (!Number.isFinite(Number(quote.rate))) throw new Error("No current rate is available for this pair.");
+  return Number(quote.rate);
+}
+
+async function addRateAlert(event) {
+  event.preventDefault();
+  if (!state.from || !state.to) {
+    showToast("Choose both currencies before adding an alert.");
+    return;
+  }
+  const target = Number($("#alert-target").value);
+  if (!Number.isFinite(target) || target <= 0) {
+    showToast("Enter a target rate greater than zero.");
+    return;
+  }
+  if (state.rateAlerts.length >= 8) {
+    showToast("You can keep up to eight rate alerts.");
+    return;
+  }
+
+  const direction = $("#alert-direction").value;
+  if (state.rateAlerts.some((item) => item.from === state.from && item.to === state.to && item.direction === direction && Number(item.target) === target && !item.triggeredAt)) {
+    showToast("That rate alert is already active.");
+    return;
+  }
+
+  const submit = $(".alert-add-button");
+  submit.disabled = true;
+  try {
+    const lastRate = await rateForPair(state.from, state.to);
+    const id = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    state.rateAlerts.unshift({ id, from: state.from, to: state.to, direction, target, lastRate, triggeredAt: null });
+    saveRateAlerts();
+    $("#alert-target").value = "";
+    renderRateAlerts();
+    showToast(`Watching ${state.from} to ${state.to} for a rate ${direction === "above" ? "above" : "below"} ${formatRate(target)}.`);
+  } catch (error) {
+    showToast(error.message || "Could not set a rate alert.");
+  } finally {
+    submit.disabled = !state.from || !state.to;
+  }
+}
+
+async function checkRateAlerts({ report = false } = {}) {
+  if (state.checkingAlerts) return;
+  const pendingAlerts = state.rateAlerts.filter((item) => !item.triggeredAt);
+  if (!pendingAlerts.length) {
+    if (report) showToast("There are no active rate alerts to check.");
+    return;
+  }
+
+  state.checkingAlerts = true;
+  const button = $("#check-alerts-button");
+  button.disabled = true;
+  $("#alert-check-status").textContent = "Checking rates…";
+  const triggeredAlerts = [];
+  let successfulChecks = 0;
+  try {
+    await Promise.all(pendingAlerts.map(async (item) => {
+      try {
+        const currentRate = await rateForPair(item.from, item.to);
+        const previousRate = Number(item.lastRate);
+        const crossed = Number.isFinite(previousRate) && (
+          (item.direction === "above" && previousRate < Number(item.target) && currentRate >= Number(item.target)) ||
+          (item.direction === "below" && previousRate > Number(item.target) && currentRate <= Number(item.target))
+        );
+        item.lastRate = currentRate;
+        successfulChecks += 1;
+        if (crossed) {
+          item.triggeredAt = new Date().toISOString();
+          triggeredAlerts.push({ item, currentRate });
+        }
+      } catch {
+        // Keep this alert armed and try it again at the next check.
+      }
+    }));
+    saveRateAlerts();
+    renderRateAlerts();
+    const checkedAt = new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    $("#alert-check-status").textContent = successfulChecks ? `Last checked ${checkedAt}` : "Could not reach the rate service";
+    for (const { item, currentRate } of triggeredAlerts) {
+      const message = `${item.from} to ${item.to} crossed ${formatRate(Number(item.target))} ${item.to} (${formatRate(currentRate)} now).`;
+      showToast(message);
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          new Notification("Bluebird rate alert", { body: message, tag: item.id });
+        } catch {
+          // In-app alert remains available when system notifications are blocked.
+        }
+      }
+    }
+    if (report && successfulChecks && !triggeredAlerts.length) showToast("No rate alerts crossed their target.");
+    if (report && !successfulChecks) showToast("Could not check rates right now. Try again shortly.");
+  } finally {
+    state.checkingAlerts = false;
+    button.disabled = false;
+  }
+}
+
+async function enableRateNotifications() {
+  if (!("Notification" in window)) {
+    showToast("Browser notifications are not supported here.");
+    return;
+  }
+  try {
+    const permission = await Notification.requestPermission();
+    renderRateAlerts();
+    showToast(permission === "granted" ? "Browser notifications enabled." : "Notifications were not enabled.");
+  } catch {
+    showToast("Could not request notification permission.");
+  }
 }
 
 function isFavorite(from = state.from, to = state.to) {
@@ -610,7 +865,10 @@ function attachEvents() {
     refreshConversion();
     loadHistory();
   });
-  $("#amount-input").addEventListener("input", scheduleConversion);
+  $("#amount-input").addEventListener("input", (event) => {
+    saveAmount(event.currentTarget.value);
+    scheduleConversion();
+  });
   $("#converter-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     await refreshConversion({ record: true });
@@ -620,6 +878,23 @@ function attachEvents() {
     renderConversion();
   });
   $("#fee-input").addEventListener("input", renderConversion);
+  $("#rate-alert-form").addEventListener("submit", addRateAlert);
+  $("#notification-button").addEventListener("click", enableRateNotifications);
+  $("#check-alerts-button").addEventListener("click", () => checkRateAlerts({ report: true }));
+  $("#rate-alert-list").addEventListener("click", (event) => {
+    const removeButton = event.target.closest("[data-remove-alert]");
+    if (!removeButton) return;
+    state.rateAlerts = state.rateAlerts.filter((item) => item.id !== removeButton.dataset.removeAlert);
+    saveRateAlerts();
+    renderRateAlerts();
+    showToast("Rate alert removed.");
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkRateAlerts();
+  });
+  state.alertTimer = window.setInterval(() => {
+    if (!document.hidden) checkRateAlerts();
+  }, 5 * 60 * 1000);
   $("#favorite-button").addEventListener("click", toggleFavorite);
   $("#copy-button").addEventListener("click", copyResult);
   $("#export-button").addEventListener("click", exportHistory);
@@ -649,6 +924,7 @@ function attachEvents() {
     state.from = button.dataset.from;
     state.to = button.dataset.to;
     $("#amount-input").value = button.dataset.amount;
+    saveAmount(button.dataset.amount);
     updateCurrencyDisplay();
     refreshConversion();
     loadHistory();
@@ -695,6 +971,7 @@ function attachEvents() {
     drawChart();
   });
   new ResizeObserver(() => drawChart()).observe($("#chart-wrap"));
+  new ResizeObserver(fitResultOutput).observe($(".receive-box"));
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && $("#currency-dialog").open) closeCurrencyDialog();
   });
@@ -703,9 +980,12 @@ function attachEvents() {
 async function initialize() {
   const today = new Date();
   const selection = readSelection();
+  setupThemeToggle();
+  $("#amount-input").value = readAmount();
   $("#today-label").textContent = today.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }).toUpperCase();
   attachEvents();
   renderRecent();
+  renderRateAlerts();
   try {
     state.currencies = await requestJSON("/api/currencies");
     state.from = state.currencies[selection.from] ? selection.from : "";
@@ -715,6 +995,7 @@ async function initialize() {
     renderPopular();
     renderRecent();
     await Promise.all([refreshConversion(), loadHistory()]);
+    checkRateAlerts();
   } catch (error) {
     setStatus("Connection issue");
     $("#rate-line").textContent = "Could not connect. Check your internet connection and refresh.";

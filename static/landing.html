@@ -4,15 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#10262e" />
-    <meta name="description" content="Bluebird makes global currency easier to understand. Sign in or create an account to enter your currency workspace." />
+    <meta name="description" content="Convert currencies with clear reference rates and explore recent exchange-rate trends." />
     <title>Bluebird | One world. Many currencies.</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/static/landing.css" />
-    <link rel="stylesheet" href="/static/landing-experience.css" />
-    <script src="/static/landing.js" defer></script>
-    <script src="/static/globe.js" type="module"></script>
+    <link rel="stylesheet" href="/static/landing.css?v=20261223" />
+    <link rel="stylesheet" href="/static/landing-experience.css?v=20261223" />
+    <script src="/static/landing.js?v=20261223" defer></script>
+    <script src="/static/globe.js?v=20261223" type="module"></script>
   </head>
   <body class="landing-scene-page">
     <header class="landing-header">
@@ -20,9 +20,8 @@
         <span class="brand-mark" aria-hidden="true"><span></span><span></span></span>
         <span>bluebird<span class="brand-light">.money</span></span>
       </a>
-      <nav class="landing-nav" id="landing-nav" aria-label="Account navigation">
-        <a class="nav-link nav-signin" href="/login">Sign in</a>
-        <a class="nav-cta" href="/register" id="nav-cta">Create account <span aria-hidden="true">↗</span></a>
+      <nav class="landing-nav" aria-label="Main navigation">
+        <a class="nav-cta" href="/app">Open converter <span aria-hidden="true">↗</span></a>
       </nav>
     </header>
 
@@ -36,11 +35,11 @@
             <h1 id="hero-title">One world.<br />Many currencies.<br /><span>Zero guesswork.</span></h1>
             <p class="hero-description">Meet a clearer way to move through global money. Thoughtful rate context, tools that travel, and your whole currency workspace in one place.</p>
             <div class="hero-actions">
-              <a class="button-primary" id="hero-cta" href="/register">Create a free account <span aria-hidden="true">↗</span></a>
-              <a class="button-secondary" id="hero-login" href="/login">Already with us? <strong>Sign in</strong></a>
+              <a class="button-primary" href="/app">Open the converter <span aria-hidden="true">↗</span></a>
+              <a class="button-secondary" href="#signals">Explore rate trends</a>
             </div>
-            <p class="entry-note" id="entry-note"><span aria-hidden="true">◈</span> Sign in or create an account to enter the full converter.</p>
-            <div class="hero-proof"><span class="proof-symbol" aria-hidden="true">✳</span><span>166+ currency codes</span><span class="proof-divider"></span><span>Private by design</span></div>
+            <p class="entry-note"><span aria-hidden="true">◈</span> Open access. No account required.</p>
+            <div class="hero-proof"><span class="proof-symbol" aria-hidden="true">✳</span><span>166+ currency codes</span><span class="proof-divider"></span><span>Free to use</span></div>
           </div>
           <div class="scene-caption" aria-live="polite">
             <span class="caption-kicker"><span class="visual-live-dot"></span> LIVE RATE SIGNAL · EUR / USD</span>
@@ -48,9 +47,6 @@
             <span class="signal-change" id="signal-change">Loading</span>
             <span class="caption-detail" id="signal-caption">Reference rate movement over 30 days</span>
           </div>
-          <span class="scene-currency-tag tag-eur" aria-hidden="true">€<small>EUR</small></span>
-          <span class="scene-currency-tag tag-yen" aria-hidden="true">¥<small>JPY</small></span>
-          <span class="scene-currency-tag tag-pound" aria-hidden="true">£<small>GBP</small></span>
         </div>
         <a class="scroll-cue" href="#signals"><span class="scroll-cue-line"></span> EXPLORE BLUEBIRD</a>
       </section>
@@ -75,13 +71,13 @@
         <div class="clarity-list">
           <article class="clarity-item"><span class="item-index">01</span><div><h3>More of the world in reach</h3><p>Explore 166+ supported currency codes in one place, formatted for your locale.</p></div><span class="item-arrow" aria-hidden="true">↗</span></article>
           <article class="clarity-item"><span class="item-index">02</span><div><h3>Smart tools, clear limits</h3><p>Historical context, fee estimates, and saved pairs, with provider dates and rate limits stated plainly.</p></div><span class="item-arrow" aria-hidden="true">↗</span></article>
-          <article class="clarity-item"><span class="item-index">03</span><div><h3>Your space stays yours</h3><p>Private account sessions and local currency preferences keep your workspace personal.</p></div><span class="item-arrow" aria-hidden="true">↗</span></article>
+          <article class="clarity-item"><span class="item-index">03</span><div><h3>Ready when you are</h3><p>Open the converter directly. Your saved pairs and recent activity stay in this browser.</p></div><span class="item-arrow" aria-hidden="true">↗</span></article>
         </div>
       </section>
 
       <section class="entry-band" aria-labelledby="entry-title">
-        <div><p class="eyebrow-small">YOUR NEXT STEP</p><h2 id="entry-title">Your world is waiting.</h2><p id="entry-description">Sign in to pick up where you left off, or create an account to get started.</p></div>
-        <div class="entry-band-actions"><a class="button-secondary" id="entry-login-cta" href="/login">Sign in <span aria-hidden="true">→</span></a><a class="button-primary" id="entry-register-cta" href="/register">Create account <span aria-hidden="true">↗</span></a></div>
+        <div><p class="eyebrow-small">YOUR NEXT STEP</p><h2 id="entry-title">Your world is waiting.</h2><p>Go straight to the converter and explore a rate.</p></div>
+        <div class="entry-band-actions"><a class="button-primary" href="/app">Open converter <span aria-hidden="true">↗</span></a></div>
       </section>
     </main>
 

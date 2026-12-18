@@ -4,11 +4,11 @@ A responsive currency converter with broad international currency coverage, hist
 
 ## Project layout
 
-- `backend/` contains the FastAPI application, account/session logic, and currency API.
-- `static/` contains the public landing page, authenticated converter, registration, and login pages with their browser assets.
-- `tests/` contains API and account-flow regression tests.
+- `backend/` contains the FastAPI application and currency API.
+- `static/` contains the public landing page, converter, and browser assets.
+- `tests/` contains API regression tests.
 - `manage.py` is the local `runserver` entry point.
-- `.env` and `data/` are local configuration and account data; both stay out of source control.
+- `.env` is optional local rate-provider configuration and stays out of source control.
 - `.venv/` is the single project Python environment; recreate it from `requirements.txt` when needed.
 
 ## Run locally
@@ -20,17 +20,11 @@ A responsive currency converter with broad international currency coverage, hist
    .\.venv\Scripts\Activate.ps1
    ```
 
-2. Create your local configuration and set a private signing key. Keep `.env` out of source control:
+2. Optionally create `.env` to override the public rate-provider URLs or cache duration:
 
    ```powershell
    Copy-Item .env.example .env
-   $rng = New-Object System.Security.Cryptography.RNGCryptoServiceProvider
-   $bytes = New-Object byte[] 48
-   $rng.GetBytes($bytes)
-   [Convert]::ToBase64String($bytes)
    ```
-
-   Put the generated value in `APP_SECRET_KEY` in `.env`.
 
 3. Install dependencies and start the server:
 
@@ -41,11 +35,11 @@ A responsive currency converter with broad international currency coverage, hist
 
 4. Open http://127.0.0.1:8000. You can also pass an address, for example `python manage.py runserver 0.0.0.0:8080`.
 
-The app reads `.env` in the project root. `.env.example` documents the available settings. The included `.env` uses public rate endpoints and a one-hour in-memory cache. The selector includes the available currency codes from the broad rate feed, covering more than 150 currencies. Daily current rates and the narrower historical-rate coverage are shown separately in the app.
+The app reads optional settings from `.env` in the project root. `.env.example` documents the available rate-provider settings. The selector includes more than 150 currency codes from the broad rate feed. Current rates and the narrower historical-rate coverage are shown separately.
 
-## Accounts
+## Public access
 
-The public landing page at `/` introduces the product and current rate context. Visitors choose **Sign in** at `/login` or **Create account** at `/register`; the full converter is only available at `/app` after authentication. User records are stored in the ignored `data/accounts.sqlite3` database. Passwords are hashed with Argon2, and sign-in uses a signed, HTTP-only, SameSite=Lax cookie. Set `SESSION_COOKIE_SECURE=true` when serving the app over HTTPS. Email verification and password recovery are not included yet.
+The landing page at `/` is public, and the converter is available to everyone at `/app` with no account required. Saved pairs, recent conversions, rate alerts, selected currencies, and the last amount are stored in the browser's local storage on that device. Rate alerts are checked while the converter page is open; browser notifications are optional.
 
 The public landing uses a Three.js scene loaded from jsDelivr; no Node.js build step is required.
 
@@ -59,7 +53,7 @@ Deploy this repository to Netlify using the included `netlify.toml`:
 4. Use the detected build settings: publish directory `static`, no build command.
 5. Deploy the site.
 
-This publishes the static HTML/CSS/JavaScript demo. Account and currency data use browser-side demo fallbacks because Netlify is not running the FastAPI or SQLite backend. The full authenticated API version should be deployed on Render or Railway instead.
+This publishes the static HTML/CSS/JavaScript demo. Currency requests use the frontend demo fallback when the FastAPI backend is unavailable. For live provider-backed rates, deploy the FastAPI app to a Python host instead.
 
 ## Tests
 

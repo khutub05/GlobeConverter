@@ -6,12 +6,21 @@
     <meta name="theme-color" content="#e8f5fb" />
     <meta name="description" content="Convert currencies with the latest available reference rates and explore recent exchange-rate trends." />
     <title>Bluebird Currency | Global currency, made clear</title>
+    <script>
+      try {
+        const savedTheme = localStorage.getItem("bluebird-theme-v1");
+        document.documentElement.dataset.theme = savedTheme === "light" || savedTheme === "dark"
+          ? savedTheme
+          : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      } catch {
+        document.documentElement.dataset.theme = "light";
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/static/styles.css?v=20261215" />
-    <script src="/static/auth.js" type="module"></script>
-    <script src="/static/app.js?v=20261215" defer></script>
+    <link rel="stylesheet" href="/static/styles.css?v=20261227" />
+    <script src="/static/app.js?v=20261227" defer></script>
   </head>
   <body>
     <div class="page-shell">
@@ -22,7 +31,7 @@
         </a>
         <div class="topbar-right">
           <span class="market-status"><span class="status-dot"></span><span id="status-text">Rates updating</span></span>
-          <nav class="auth-nav" id="auth-nav" aria-label="Account"><a class="account-link" href="/login">Sign in</a><a class="account-create" href="/register">Create account</a></nav>
+          <button class="icon-button theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><span aria-hidden="true">☾</span></button>
           <button class="icon-button help-button" id="about-button" type="button" aria-label="About exchange rates" title="About exchange rates">?</button>
         </div>
       </header>
@@ -51,7 +60,7 @@
               <div class="amount-label-row"><label for="amount-input">You send</label><span class="input-hint">Amount</span></div>
               <div class="amount-box">
                 <span class="amount-symbol" id="send-symbol">•</span>
-                <input id="amount-input" type="number" min="0.01" max="1000000000000" step="any" value="1000" inputmode="decimal" aria-label="Amount to convert" />
+                <input id="amount-input" type="number" min="0.01" max="1000000000000" step="any" placeholder="0.00" inputmode="decimal" aria-label="Amount to convert" />
                 <button class="currency-trigger" id="from-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="currency-dialog">
                   <span class="currency-flag" id="from-flag"></span><span class="currency-code" id="from-code">Choose</span><span class="chevron" aria-hidden="true"></span>
                 </button>
@@ -62,7 +71,7 @@
               <div class="amount-label-row"><label for="to-select">They receive</label><span class="input-hint">Converted amount</span></div>
               <div class="amount-box receive-box">
                 <span class="amount-symbol" id="receive-symbol">€</span>
-                <output id="result-output" class="result-output" aria-live="polite">Choose currencies</output>
+                <output id="result-output" class="result-output" aria-live="polite" aria-label="No conversion result">—</output>
                 <button class="currency-trigger" id="to-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="currency-dialog">
                   <span class="currency-flag" id="to-flag"></span><span class="currency-code" id="to-code">Choose</span><span class="chevron" aria-hidden="true"></span>
                 </button>
@@ -109,6 +118,14 @@
               <button class="text-action export-button" id="export-button" type="button" title="Download rate history as CSV"><span aria-hidden="true">↓</span> Export</button>
             </div>
           </article>
+
+          <article class="panel recent-section" aria-labelledby="recent-title">
+            <div class="lower-heading">
+              <div><p class="section-kicker">RIGHT WHERE YOU LEFT OFF</p><h2 id="recent-title">Recent conversions</h2></div>
+              <button class="clear-action" id="clear-recent" type="button">Clear</button>
+            </div>
+            <div class="recent-list" id="recent-list"><p class="empty-state">Your recent pairs will show up here.</p></div>
+          </article>
         </section>
 
         <section class="lower-grid" aria-label="Market tools">
@@ -121,10 +138,21 @@
               <div class="skeleton-pill"></div><div class="skeleton-pill"></div><div class="skeleton-pill"></div><div class="skeleton-pill"></div>
             </div>
           </article>
-
-          <article class="recent-section">
-            <div class="lower-heading"><div><p class="section-kicker">RIGHT WHERE YOU LEFT OFF</p><h2>Recent conversions</h2></div><button class="clear-action" id="clear-recent" type="button">Clear</button></div>
-            <div class="recent-list" id="recent-list"><p class="empty-state">Your recent pairs will show up here.</p></div>
+          <article class="alerts-section" aria-labelledby="alerts-title">
+            <div class="lower-heading alerts-heading">
+              <div><p class="section-kicker">KEEP AN EYE ON IT</p><h2 id="alerts-title">Rate alerts</h2></div>
+              <button class="text-action" id="notification-button" type="button">Enable notifications</button>
+            </div>
+            <form class="rate-alert-form" id="rate-alert-form">
+              <p class="alert-pair-line">Selected pair <strong id="alert-pair">Choose currencies above</strong></p>
+              <div class="rate-alert-fields">
+                <label class="alert-field" for="alert-target">Target rate<input id="alert-target" type="number" min="0.00000001" step="any" placeholder="1.08" required /></label>
+                <label class="alert-field" for="alert-direction">Condition<select id="alert-direction"><option value="above">Crosses above</option><option value="below">Crosses below</option></select></label>
+                <button class="alert-add-button" type="submit">Add alert <span aria-hidden="true">+</span></button>
+              </div>
+            </form>
+            <div class="rate-alert-toolbar"><span id="alert-check-status" role="status">Checks while this page is open</span><button class="clear-action" id="check-alerts-button" type="button">Check now</button></div>
+            <div class="rate-alert-list" id="rate-alert-list" aria-live="polite"><p class="empty-state">No rate alerts yet.</p></div>
           </article>
         </section>
         <div class="disclaimer"><span class="disclaimer-mark" aria-hidden="true">i</span><span>Rates are indicative reference rates, not guaranteed transaction quotes. The provider publishes updates on business days.</span></div>
@@ -143,7 +171,7 @@
     <dialog class="info-dialog" id="info-dialog" aria-labelledby="info-title">
       <div class="dialog-header"><div><p class="section-kicker">A QUICK NOTE</p><h2 id="info-title">About these rates</h2></div><button class="icon-button info-close" type="button" aria-label="Close information">×</button></div>
       <p>Bluebird uses the latest reference rates published by the European Central Bank through Frankfurter. Rates are refreshed on business days and may differ from the rate offered by your bank or card provider.</p>
-      <p>Your saved pairs and recent conversions stay in this browser. Amounts and preferences are never sent to an account.</p>
+      <p>Your saved pairs, recent conversions, and rate alerts stay in this browser. Amounts and preferences are never sent to an account.</p>
       <a href="https://www.frankfurter.app/" target="_blank" rel="noreferrer">Learn about the data source <span aria-hidden="true">↗</span></a>
     </dialog>
   </body>

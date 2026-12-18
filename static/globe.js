@@ -110,10 +110,15 @@ async function createCurrencyGlobe() {
   const currencySprites = [];
   const symbols = [
     { symbol: "$", code: "USD", color: "#d7ed7c", phase: 0.1 },
+    { symbol: "C$", code: "CAD", color: "#ff9774", phase: 0.72 },
     { symbol: "€", code: "EUR", color: "#8cf0dc", phase: 1.35 },
+    { symbol: "₿", code: "BTC", color: "#ffb347", phase: 1.98 },
     { symbol: "¥", code: "JPY", color: "#ff9a73", phase: 2.5 },
+    { symbol: "₣", code: "CHF", color: "#92dec7", phase: 3.13 },
     { symbol: "£", code: "GBP", color: "#b7a7ff", phase: 3.75 },
+    { symbol: "A$", code: "AUD", color: "#83bdff", phase: 4.36 },
     { symbol: "₹", code: "INR", color: "#84b9ff", phase: 5.1 },
+    { symbol: "元", code: "CNY", color: "#f0cf75", phase: 5.72 },
   ];
   for (const currency of symbols) {
     const textureCanvas = document.createElement("canvas");
@@ -122,10 +127,18 @@ async function createCurrencyGlobe() {
     const context = textureCanvas.getContext("2d");
     context.beginPath();
     context.arc(96, 96, 78, 0, Math.PI * 2);
-    context.fillStyle = "rgba(19, 51, 57, .82)";
+    const coinFill = context.createRadialGradient(68, 61, 8, 96, 96, 82);
+    coinFill.addColorStop(0, "rgba(49, 91, 87, .96)");
+    coinFill.addColorStop(1, "rgba(12, 35, 40, .96)");
+    context.fillStyle = coinFill;
     context.fill();
-    context.lineWidth = 2;
+    context.lineWidth = 8;
     context.strokeStyle = currency.color;
+    context.stroke();
+    context.beginPath();
+    context.arc(96, 96, 66, 0, Math.PI * 2);
+    context.lineWidth = 1.5;
+    context.strokeStyle = "rgba(238, 250, 239, .48)";
     context.stroke();
     context.textAlign = "center";
     context.textBaseline = "middle";
@@ -138,7 +151,7 @@ async function createCurrencyGlobe() {
     const texture = new THREE.CanvasTexture(textureCanvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
-    sprite.scale.set(0.66, 0.66, 1);
+    sprite.scale.set(0.53, 0.53, 1);
     orbitGroup.add(sprite);
     currencySprites.push({ sprite, phase: currency.phase, tilt: 0.33 + random() * 0.45, radius: 2.46 + random() * 0.34 });
   }

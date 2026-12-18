@@ -1,6 +1,6 @@
 /static/* /:splat 200
 / /landing.html 200
+/login /app 301
+/register /app 301
 /app /index.html 200
-/login /login.html 200
-/register /register.html 200
 /* /landing.html 200
